@@ -29,9 +29,9 @@ interface Order {
     distance_km: number | null;
     seller_confirmed_pickup: boolean;
     customer_confirmed_delivery: boolean;
-    current_driver_latitude: number | null;
-    current_driver_longitude: number | null;
-    last_location_update_at: string | null;
+    current_latitude: number | null;
+    current_longitude: number | null;
+    location_updated_at: string | null;
   }>;
 }
 
@@ -62,11 +62,12 @@ export default function SellerOrders() {
       return;
     }
 
-    const { data } = await supabase
+    const { data, error: loadError } = await supabase
       .from("orders")
-      .select("*, driver_orders(status, driver_earning_etb, distance_km, seller_confirmed_pickup, customer_confirmed_delivery, current_driver_latitude, current_driver_longitude, last_location_update_at)")
+      .select("*, driver_orders(status, driver_earning_etb, distance_km, seller_confirmed_pickup, customer_confirmed_delivery, current_latitude, current_longitude, location_updated_at)")
       .eq("seller_id", store.id)
       .order("created_at", { ascending: false });
+    if (loadError) console.error("Seller orders failed to load:", loadError);
 
     // Fetch profiles separately
     const ordersWithProfiles = await Promise.all(
@@ -179,10 +180,10 @@ export default function SellerOrders() {
                           {d.distance_km != null && <p>Distance: <strong>{d.distance_km} km</strong></p>}
                           <p>Seller pickup confirmed: <strong>{d.seller_confirmed_pickup ? "✅ Yes" : "⏳ Waiting"}</strong></p>
                           <p>Customer received: <strong>{d.customer_confirmed_delivery ? "✅ Yes" : "⏳ In transit"}</strong></p>
-                          {d.current_driver_latitude != null && d.current_driver_longitude != null && (
+                          {d.current_latitude != null && d.current_longitude != null && (
                             <p className="text-muted-foreground">
-                              Driver at: {d.current_driver_latitude.toFixed(5)}, {d.current_driver_longitude.toFixed(5)}
-                              {d.last_location_update_at && ` · updated ${new Date(d.last_location_update_at).toLocaleTimeString()}`}
+                              Driver at: {d.current_latitude.toFixed(5)}, {d.current_longitude.toFixed(5)}
+                              {d.location_updated_at && ` · updated ${new Date(d.location_updated_at).toLocaleTimeString()}`}
                             </p>
                           )}
                         </div>

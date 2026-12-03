@@ -10,12 +10,14 @@ import { toast } from "sonner";
 import { Search, ShoppingCart, Package, Wrench, Sparkles, BadgeCheck, Phone, Mail, Store as StoreIcon } from "lucide-react";
 import ReportStoreDialog from "@/components/ReportStoreDialog";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { storeSlugFromHost } from "@/lib/storeHost";
 
 interface StoreInfo { id: string; store_name: string; store_slug: string; contact_email: string; contact_phone: string; }
 type Tab = "products" | "services" | "digital";
 
 export default function Store() {
-  const { storeSlug } = useParams();
+  const params = useParams();
+  const storeSlug = params.storeSlug || storeSlugFromHost() || "";
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [store, setStore] = useState<StoreInfo | null>(null);

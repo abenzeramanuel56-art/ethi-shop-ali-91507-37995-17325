@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Trash2, ShoppingBag, MapPin, Loader2, Navigation, CheckCircle2, AlertCircle, Bike, Car, Truck as TruckIcon, Zap, Copy, Check, FolderUp, XCircle, Landmark, Smartphone, ShieldCheck } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useGeolocation } from "@/hooks/useGeolocation";
-import { deliveryFee, productSubtotal } from "@/lib/pricing";
+import { deliveryFee, productSubtotal, routeKm } from "@/lib/pricing";
 
 interface CartItem {
   id: string;
@@ -57,9 +57,22 @@ const Cart = () => {
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  // distance is unknown at checkout time; use a flat min fee preview
   const subtotal = productSubtotal(cartItems);
-  const previewDeliveryFee = deliveryFee(0); // min 50 ETB shown until route is known
+  const [storePoint, setStorePoint] = useState<{ lat: number; lng: number } | null>(null);
+  useEffect(() => {
+    const ids = cartItems.map(i => i.product_id).filter(Boolean) as string[];
+    if (!ids.length) { setStorePoint(null); return; }
+    (async () => {
+      const { data: p } = await supabase.from('products').select('seller_id').in('id', ids).not('seller_id', 'is', null).limit(1);
+      const sid = p?.[0]?.seller_id;
+      if (!sid) { setStorePoint(null); return; }
+      const { data: st } = await supabase.from('seller_stores').select('latitude,longitude').eq('id', sid).maybeSingle();
+      setStorePoint(st?.latitude != null && st?.longitude != null ? { lat: Number(st.latitude), lng: Number(st.longitude) } : null);
+    })();
+  }, [cartItems]);
+  const distanceKm = storePoint && customerLatitude != null && customerLongitude != null
+    ? routeKm(storePoint.lat, storePoint.lng, customerLatitude, customerLongitude) : null;
+  const previewDeliveryFee = deliveryFee(distanceKm);
   const grandTotal = subtotal + previewDeliveryFee;
 
   useEffect(() => {
@@ -154,7 +167,7 @@ const Cart = () => {
       toast.success("📍 Location captured!");
     } catch (err: any) {
       console.error("Share location failed:", err);
-      setLocationError(err?.message || "Failed to get location. You can still order with a manual address.");
+      setLocationError(err?.message || "Failed to get location. Turn on GPS and allow location, then try again.");
     }
   };
 
@@ -163,6 +176,9 @@ const Cart = () => {
     if (busy.current || !user?.id) return null;
     if (!shippingAddress.trim() || !city.trim() || !phone.trim() || !cartItems.length) {
       toast.error(pt('prepare_error')); return null;
+    }
+    if (customerLatitude == null || customerLongitude == null) {
+      toast.error("Please tap \"Share my current location\" first so we can calculate delivery."); return null;
     }
     busy.current = true;
     setSubmitting(true);
@@ -454,7 +470,7 @@ const Cart = () => {
               <div className="rounded-xl border border-primary/40 bg-primary/10 p-4 space-y-1 text-center">
                 <p className="text-xs uppercase tracking-wide text-muted-foreground">{pt('exact')}</p>
                 <p className="text-3xl font-black text-primary">{(savedTotal ?? grandTotal).toLocaleString()} ETB</p>
-                <p className="text-[11px] text-muted-foreground">Subtotal {subtotal.toLocaleString()} + Delivery {previewDeliveryFee.toLocaleString()} ETB</p>
+                <p className="text-[11px] text-muted-foreground">Subtotal {subtotal.toLocaleString()} + Delivery {previewDeliveryFee.toLocaleString()} ETB{distanceKm ? ` (${distanceKm} km × 25 ETB)` : " (share location to calculate)"}</p>
                 <p className="font-mono text-[10px] break-all text-muted-foreground">#{pendingOrderId}</p>
               </div>
               {/* Payment */}

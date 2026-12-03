@@ -33,3 +33,18 @@ export function driverPayout(distanceKm: number | null | undefined): number {
   const d = Number(distanceKm) || 0;
   return Math.round(d * DRIVER_RATE_PER_KM);
 }
+
+// Roads are longer than a straight line; same factor is used by the database trigger.
+export const ROAD_FACTOR = 1.3;
+
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371, toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+/** Estimated road distance in km (min 1 km, 2 decimals). */
+export function routeKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  return Math.round(Math.max(1, haversineKm(lat1, lng1, lat2, lng2) * ROAD_FACTOR) * 100) / 100;
+}

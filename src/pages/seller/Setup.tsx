@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { storeUrl, RESERVED_SLUGS } from "@/lib/storeHost";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Navbar } from "@/components/Navbar";
@@ -62,6 +63,11 @@ export default function SellerSetup() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     const slug = generateSlug(formData.storeSlug || formData.storeName);
+    if (!slug || RESERVED_SLUGS.includes(slug)) {
+      setLoading(false);
+      toast({ title: "Choose another store link", description: "That store name is reserved. Please pick a different one.", variant: "destructive" });
+      return;
+    }
     const payload = {
       store_name: formData.storeName,
       store_slug: slug,
@@ -138,7 +144,7 @@ export default function SellerSetup() {
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                URL: /store/{generateSlug(formData.storeSlug || formData.storeName)}
+                Your store link: {storeUrl(generateSlug(formData.storeSlug || formData.storeName) || "your-store")}
               </p>
             </div>
 

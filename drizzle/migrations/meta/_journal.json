@@ -43,6 +43,13 @@
       "when": 1794166239298,
       "tag": "0005_email_login_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796321684756,
+      "tag": "0006_real_delivery_distance",
+      "breakpoints": true
     }
   ]
 }

@@ -43,6 +43,7 @@ import SellerDigitalProducts from "./pages/seller/DigitalProducts";
 import DriverDashboard from "./pages/driver/Dashboard";
 import DriverWallet from "./pages/driver/Wallet";
 import Store from "./pages/Store";
+import { storeSlugFromHost } from "./lib/storeHost";
 import Services from "./pages/Services";
 import OrderService from "./pages/OrderService";
 import DigitalMarket from "./pages/DigitalMarket";
@@ -66,7 +67,7 @@ const App = () => (
           <MaintenanceWrapper>
             <AdvertisementPlayer />
             <Routes>
-              <Route path="/" element={<Home />} />
+              <Route path="/" element={storeSlugFromHost() ? <Store /> : <Home />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/products" element={<Products />} />

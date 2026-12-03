@@ -59,7 +59,7 @@ export function LocationPicker({
 
     // Check if geolocation is supported
     if (!navigator.geolocation) {
-      setError("Geolocation is not supported by your browser. Please enter location manually.");
+      setError("Geolocation is not supported by your browser.");
       setLoading(false);
       return;
     }
@@ -67,7 +67,7 @@ export function LocationPicker({
     // Check if we're on HTTPS (required for geolocation in most browsers)
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     if (window.location.protocol !== 'https:' && !isLocalhost) {
-      setError("Location access requires a secure connection (HTTPS). Please enter your location manually below.");
+      setError("Location access requires a secure connection (HTTPS).");
       setLoading(false);
       return;
     }
@@ -113,18 +113,18 @@ export function LocationPicker({
       setError(null);
     } catch (err: any) {
       const inIframe = (() => { try { return window.self !== window.top; } catch { return true; } })();
-      let errorMessage = "Failed to get location. Please pick a city or enter coordinates manually below.";
+      let errorMessage = "Failed to get location. Turn on GPS and allow location, then try again.";
 
       if (err.code === 1) { // PERMISSION_DENIED
         if (inIframe) {
-          errorMessage = "The preview window blocks location access. Open the live site in a new tab to grant location, or just pick your city / type coordinates below — both work the same.";
+          errorMessage = "The preview window blocks location access. Open the live site in a new tab to grant location, then share your location there.";
         } else {
-          errorMessage = "Location permission denied. Enable location access in your browser settings, or pick your city / type coordinates below.";
+          errorMessage = "Location permission denied. Enable location access in your browser settings.";
         }
       } else if (err.code === 2) { // POSITION_UNAVAILABLE
-        errorMessage = "Location unavailable. Check your device GPS, or pick your city / type coordinates below.";
+        errorMessage = "Location unavailable. Check your device GPS.";
       } else if (err.code === 3) { // TIMEOUT
-        errorMessage = "Location request timed out. Try again, or pick your city below.";
+        errorMessage = "Location request timed out. Try again.";
       }
 
       console.error("Geolocation error:", err);
@@ -180,7 +180,7 @@ export function LocationPicker({
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
-            Location access is blocked. Please enable it in your browser settings or enter location manually.
+            Location access is blocked. Open your browser or phone settings → Site permissions → Location, allow it for this site, then tap the button again.
           </AlertDescription>
         </Alert>
       )}
@@ -201,73 +201,6 @@ export function LocationPicker({
         </div>
       )}
 
-      {showManualInput && (
-        <div className="space-y-3 pt-2 border-t">
-          <p className="text-sm text-muted-foreground">Or enter manually / select a city:</p>
-          
-          {/* Quick city selection */}
-          <div className="flex flex-wrap gap-2">
-            {quickLocations.map((loc) => (
-              <Button
-                key={loc.name}
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setManualLat(loc.lat.toString());
-                  setManualLng(loc.lng.toString());
-                  setManualAddress(loc.name);
-                  onLocationChange(loc.lat, loc.lng, loc.name);
-                }}
-              >
-                {loc.name}
-              </Button>
-            ))}
-          </div>
-          
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <Label className="text-xs">Latitude</Label>
-              <Input
-                type="number"
-                step="0.000001"
-                value={manualLat}
-                onChange={(e) => setManualLat(e.target.value)}
-                placeholder="e.g., 9.0192"
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Longitude</Label>
-              <Input
-                type="number"
-                step="0.000001"
-                value={manualLng}
-                onChange={(e) => setManualLng(e.target.value)}
-                placeholder="e.g., 38.7525"
-              />
-            </div>
-          </div>
-          
-          <div>
-            <Label className="text-xs">Address (optional)</Label>
-            <Input
-              value={manualAddress}
-              onChange={(e) => setManualAddress(e.target.value)}
-              placeholder="Enter store address"
-            />
-          </div>
-          
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={handleManualSubmit}
-            disabled={!manualLat || !manualLng}
-          >
-            Set Location
-          </Button>
-        </div>
-      )}
     </div>
   );
 }
