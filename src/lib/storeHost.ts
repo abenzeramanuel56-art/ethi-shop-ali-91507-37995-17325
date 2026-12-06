@@ -1,4 +1,5 @@
-// Store subdomains: <slug>.abeniexpress.online opens that seller's store page.
+// Store links use the path form (abeniexpress.online/store/<slug>) because store subdomains
+// have no DNS records. Subdomain detection stays so it works if wildcard DNS is added later.
 export const ROOT_DOMAIN = "abeniexpress.online";
 export const RESERVED_SLUGS = ["www", "admin", "api", "app", "mail", "support", "security", "updates", "store"];
 
@@ -11,5 +12,5 @@ export function storeSlugFromHost(host = typeof window !== "undefined" ? window.
 }
 
 export function storeUrl(slug: string): string {
-  return `https://${slug}.${ROOT_DOMAIN}`;
+  return `https://${ROOT_DOMAIN}/store/${slug}`;
 }

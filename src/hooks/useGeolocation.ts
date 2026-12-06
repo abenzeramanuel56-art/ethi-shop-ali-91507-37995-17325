@@ -22,7 +22,7 @@ function describeError(error: GeolocationPositionError): string {
     case error.TIMEOUT:
       return 'Location request timed out. Try again, or type your address manually.';
     default:
-      return 'Could not read your location. You can still continue by typing your address manually.';
+      return 'Could not read your location. Turn on GPS, allow location for this site and try again.';
   }
 }
 
