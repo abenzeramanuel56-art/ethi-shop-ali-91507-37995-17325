@@ -1,7 +1,6 @@
-import { useEffect, useRef } from "react";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { useEffect, useRef, useState } from "react";
 import { MapPin, Navigation } from "lucide-react";
+import { loadGoogleMaps } from "@/lib/googleMaps";
 
 interface Location {
   latitude: number;
@@ -23,16 +22,6 @@ const COLORS: Record<string, string> = {
   default: "#8b5cf6",
 };
 
-function pinIcon(type?: string) {
-  const color = COLORS[type ?? "default"] ?? COLORS.default;
-  return L.divIcon({
-    className: "",
-    html: `<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${color};box-shadow:0 6px 14px rgba(0,0,0,.45);border:2px solid #fff"></div>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 22],
-  });
-}
-
 const isValidCoord = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && Math.abs(v) > 0.0001;
 
@@ -41,45 +30,53 @@ export function SimpleMap({ locations: rawLocations, className = "", height = 26
     (l) => isValidCoord(l?.latitude) && isValidCoord(l?.longitude) && Math.abs(l.latitude) <= 90 && Math.abs(l.longitude) <= 180,
   );
   const nodeRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const layerRef = useRef<L.LayerGroup | null>(null);
+  const mapRef = useRef<any>(null);
+  const overlaysRef = useRef<any[]>([]);
+  const [failed, setFailed] = useState(false);
+  const key = JSON.stringify(locations.map((l) => [l.latitude, l.longitude, l.type, l.label]));
 
   useEffect(() => {
     if (!nodeRef.current || locations.length === 0) return;
-
-    if (!mapRef.current) {
-      mapRef.current = L.map(nodeRef.current, { scrollWheelZoom: false, attributionControl: false });
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(mapRef.current);
-      layerRef.current = L.layerGroup().addTo(mapRef.current);
-    }
-
-    const map = mapRef.current;
-    const layer = layerRef.current!;
-    layer.clearLayers();
-
-    const points: [number, number][] = locations.map((l) => [l.latitude, l.longitude]);
-    locations.forEach((l) => {
-      L.marker([l.latitude, l.longitude], { icon: pinIcon(l.type) })
-        .bindTooltip(l.label ?? "Location", { direction: "top", offset: [0, -18] })
-        .addTo(layer);
-    });
-
-    if (points.length >= 2) {
-      L.polyline(points, { color: "#8b5cf6", weight: 3, dashArray: "6 8", opacity: 0.9 }).addTo(layer);
-      map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 15 });
-    } else {
-      map.setView(points[0], 14);
-    }
-
-    setTimeout(() => map.invalidateSize(), 120);
-  }, [locations]);
-
-  useEffect(() => {
-    return () => {
-      mapRef.current?.remove();
-      mapRef.current = null;
-    };
-  }, []);
+    let cancelled = false;
+    loadGoogleMaps().then((google) => {
+      if (cancelled || !nodeRef.current) return;
+      if (!mapRef.current) {
+        mapRef.current = new google.maps.Map(nodeRef.current, {
+          center: { lat: locations[0].latitude, lng: locations[0].longitude },
+          zoom: 14,
+          clickableIcons: false,
+          streetViewControl: false,
+          mapTypeControl: false,
+          fullscreenControl: true,
+          gestureHandling: "cooperative",
+        });
+      }
+      const map = mapRef.current;
+      overlaysRef.current.forEach((o) => o.setMap(null));
+      overlaysRef.current = [];
+      const bounds = new google.maps.LatLngBounds();
+      locations.forEach((l) => {
+        const position = { lat: l.latitude, lng: l.longitude };
+        bounds.extend(position);
+        overlaysRef.current.push(new google.maps.Marker({
+          map, position, title: l.label ?? "Location",
+          icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9, fillColor: COLORS[l.type ?? "default"] ?? COLORS.default, fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 },
+        }));
+      });
+      if (locations.length >= 2) {
+        overlaysRef.current.push(new google.maps.Polyline({
+          map, path: locations.map((l) => ({ lat: l.latitude, lng: l.longitude })),
+          strokeOpacity: 0, icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 0.9, strokeColor: "#8b5cf6", scale: 3 }, offset: "0", repeat: "14px" }],
+        }));
+        map.fitBounds(bounds, 40);
+      } else {
+        map.setCenter({ lat: locations[0].latitude, lng: locations[0].longitude });
+        map.setZoom(15);
+      }
+    }).catch(() => !cancelled && setFailed(true));
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
   const openDirections = () => {
     if (locations.length === 0) return;
@@ -101,7 +98,11 @@ export function SimpleMap({ locations: rawLocations, className = "", height = 26
 
   return (
     <div className={`overflow-hidden rounded-lg border border-border/60 bg-card ${className}`}>
-      <div ref={nodeRef} style={{ height }} className="w-full z-0" />
+      {failed ? (
+        <div style={{ height }} className="flex w-full items-center justify-center bg-muted text-sm text-muted-foreground">Map unavailable — use the buttons below</div>
+      ) : (
+        <div ref={nodeRef} style={{ height }} className="w-full z-0" />
+      )}
 
       <div className="space-y-1.5 p-3">
         {locations.map((loc, i) => (

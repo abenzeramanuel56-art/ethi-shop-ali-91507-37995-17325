@@ -1,3 +1,4 @@
+import { reverseGeocode } from "@/lib/geocode";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -59,14 +60,6 @@ export default function AffiliateCheckout() {
     })();
   }, [storeSlug, productId]);
 
-  const reverseGeocode = async (la: number, ln: number) => {
-    try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${ln}&zoom=18&addressdetails=1`, { headers: { "Accept-Language": "en" } });
-      if (!r.ok) return null;
-      const j = await r.json();
-      return j?.display_name || null;
-    } catch { return null; }
-  };
 
   const handleShareLocation = async () => {
     setLocationError(null);

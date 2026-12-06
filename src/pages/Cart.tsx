@@ -1,3 +1,4 @@
+import { reverseGeocode } from "@/lib/geocode";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -130,14 +131,6 @@ const Cart = () => {
 
   const calculateTotal = () => cartItems.reduce((sum, item) => sum + (item.price_etb * item.quantity), 0);
 
-  const reverseGeocode = async (lat: number, lng: number): Promise<string | null> => {
-    try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`, { headers: { "Accept-Language": "en" } });
-      if (!r.ok) return null;
-      const j = await r.json();
-      return j?.display_name || null;
-    } catch { return null; }
-  };
 
   const persistLocation = async (lat: number, lng: number) => {
     if (!user?.id) return;
